@@ -1,3 +1,5 @@
+const HttpError = require("../errors/HttpError");
+
 function sendJson(res, status, payload) {
   res.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   res.end(JSON.stringify(payload));
@@ -8,12 +10,9 @@ function sendNotFound(res) {
   res.end("<!DOCTYPE html><meta charset=\"utf-8\"><title>Não encontrado</title><p>Página não encontrada.</p>");
 }
 
-// Erro com mensagem que pode ser mostrada ao usuário.
+// Atalho para criar um HttpError.
 function httpError(status, message) {
-  const error = new Error(message);
-  error.status = status;
-  error.expose = true;
-  return error;
+  return new HttpError(status, message);
 }
 
 // Executa um handler assíncrono e transforma qualquer erro em resposta JSON.
@@ -23,9 +22,10 @@ function handle(fn) {
     try {
       await fn(req, res);
     } catch (error) {
-      if (!error.expose) console.error(error);
-      const status = error.expose ? error.status : 500;
-      const message = error.expose ? error.message : "Erro interno no servidor.";
+      const conhecido = error instanceof HttpError;
+      if (!conhecido) console.error(error);
+      const status = conhecido ? error.status : 500;
+      const message = conhecido ? error.message : "Erro interno no servidor.";
       sendJson(res, status, { ok: false, message });
     }
   };

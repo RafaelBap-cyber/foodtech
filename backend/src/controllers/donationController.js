@@ -1,29 +1,36 @@
-const donationService = require("../services/donationService");
+const ControllerAutenticado = require("./ControllerAutenticado");
 const authService = require("../services/authService");
-const { sendJson, handle } = require("../middleware");
+const donationService = require("../services/donationService");
 
-const list = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const donations = await donationService.listar(usuario);
-  sendJson(res, 200, { ok: true, donations });
-});
+class DonationController extends ControllerAutenticado {
+  constructor(authService, donationService) {
+    super(authService);
+    this.donationService = donationService;
+  }
 
-const get = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const donation = await donationService.buscar(usuario, req.params.id);
-  sendJson(res, 200, { ok: true, donation });
-});
+  async list(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const donations = await this.donationService.listar(usuario);
+    this.responder(res, 200, { donations });
+  }
 
-const create = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const donation = await donationService.criar(usuario, req.body || {});
-  sendJson(res, 201, { ok: true, donation });
-});
+  async get(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const donation = await this.donationService.buscar(usuario, req.params.id);
+    this.responder(res, 200, { donation });
+  }
 
-const updateStatus = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const donation = await donationService.mudarStatus(usuario, req.params.id, (req.body || {}).status);
-  sendJson(res, 200, { ok: true, donation });
-});
+  async create(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const donation = await this.donationService.criar(usuario, req.body || {});
+    this.responder(res, 201, { donation });
+  }
 
-module.exports = { list, get, create, updateStatus };
+  async updateStatus(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const donation = await this.donationService.mudarStatus(usuario, req.params.id, (req.body || {}).status);
+    this.responder(res, 200, { donation });
+  }
+}
+
+module.exports = new DonationController(authService, donationService);

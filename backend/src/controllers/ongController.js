@@ -1,15 +1,24 @@
+const Controller = require("./Controller");
 const ongService = require("../services/ongService");
-const { sendJson, httpError, handle } = require("../middleware");
+const HttpError = require("../errors/HttpError");
 
-const listar = handle(async (req, res) => {
-  const ongs = await ongService.listarOngs(req.query.alimento);
-  sendJson(res, 200, { ok: true, ongs });
-});
+// Rotas públicas: não precisam de login, então herda direto de Controller.
+class OngController extends Controller {
+  constructor(ongService) {
+    super();
+    this.ongService = ongService;
+  }
 
-const buscar = handle(async (req, res) => {
-  const ong = await ongService.buscarOngPorId(req.params.id);
-  if (!ong) throw httpError(404, "ONG não encontrada");
-  sendJson(res, 200, { ok: true, ong });
-});
+  async listar(req, res) {
+    const ongs = await this.ongService.listarOngs(req.query.alimento);
+    this.responder(res, 200, { ongs });
+  }
 
-module.exports = { listar, buscar };
+  async buscar(req, res) {
+    const ong = await this.ongService.buscarOngPorId(req.params.id);
+    if (!ong) throw new HttpError(404, "ONG não encontrada");
+    this.responder(res, 200, { ong });
+  }
+}
+
+module.exports = new OngController(ongService);
