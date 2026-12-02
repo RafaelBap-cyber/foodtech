@@ -4,7 +4,7 @@ const ongController = require("../controllers/ongController");
 module.exports = {
   basePath: "/api/ongs",
   routes: [
-    { method: "GET", path: "/", handler: ongController.listar, description: "Listagem de ONGs" },
-    { method: "GET", path: "/:id", handler: ongController.buscar, description: "Detalhe de uma ONG" },
+    { method: "GET", path: "/", handler: ongController.acao("listar"), description: "Listagem de ONGs" },
+    { method: "GET", path: "/:id", handler: ongController.acao("buscar"), description: "Detalhe de uma ONG" },
   ],
 };

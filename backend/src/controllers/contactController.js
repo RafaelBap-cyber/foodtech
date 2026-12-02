@@ -1,23 +1,30 @@
-const contactService = require("../services/contactService");
+const ControllerAutenticado = require("./ControllerAutenticado");
 const authService = require("../services/authService");
-const { sendJson, handle } = require("../middleware");
+const contactService = require("../services/contactService");
 
-const list = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const conversations = await contactService.listarConversas(usuario);
-  sendJson(res, 200, { ok: true, conversations });
-});
+class ContactController extends ControllerAutenticado {
+  constructor(authService, contactService) {
+    super(authService);
+    this.contactService = contactService;
+  }
 
-const conversation = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const conversa = await contactService.buscarConversa(usuario, req.params.profileId);
-  sendJson(res, 200, { ok: true, ...conversa });
-});
+  async list(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const conversations = await this.contactService.listarConversas(usuario);
+    this.responder(res, 200, { conversations });
+  }
 
-const send = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const message = await contactService.enviar(usuario, req.body || {});
-  sendJson(res, 201, { ok: true, message });
-});
+  async conversation(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const conversa = await this.contactService.buscarConversa(usuario, req.params.profileId);
+    this.responder(res, 200, conversa);
+  }
 
-module.exports = { list, conversation, send };
+  async send(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const message = await this.contactService.enviar(usuario, req.body || {});
+    this.responder(res, 201, { message });
+  }
+}
+
+module.exports = new ContactController(authService, contactService);

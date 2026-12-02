@@ -1,31 +1,33 @@
+const ControllerAutenticado = require("./ControllerAutenticado");
 const authService = require("../services/authService");
-const { sendJson, handle } = require("../middleware");
 
-const login = handle(async (req, res) => {
-  const sessao = await authService.login(req.body || {});
-  sendJson(res, 200, { ok: true, ...sessao });
-});
+class AuthController extends ControllerAutenticado {
+  async login(req, res) {
+    const sessao = await this.authService.login(req.body || {});
+    this.responder(res, 200, sessao);
+  }
 
-const register = handle(async (req, res) => {
-  const sessao = await authService.cadastrar(req.body || {});
-  sendJson(res, 201, { ok: true, ...sessao });
-});
+  async register(req, res) {
+    const sessao = await this.authService.cadastrar(req.body || {});
+    this.responder(res, 201, sessao);
+  }
 
-const me = handle(async (req, res) => {
-  const user = await authService.usuarioAtual(req);
-  sendJson(res, 200, { ok: true, user });
-});
+  async me(req, res) {
+    const user = await this.usuarioLogado(req);
+    this.responder(res, 200, { user });
+  }
 
-const updateMe = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  const user = await authService.atualizarDados(usuario, req.body || {});
-  sendJson(res, 200, { ok: true, user });
-});
+  async updateMe(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    const user = await this.authService.atualizarDados(usuario, req.body || {});
+    this.responder(res, 200, { user });
+  }
 
-const changePassword = handle(async (req, res) => {
-  const usuario = await authService.usuarioAtual(req);
-  await authService.trocarSenha(usuario, req.body || {});
-  sendJson(res, 200, { ok: true, message: "Senha alterada com sucesso." });
-});
+  async changePassword(req, res) {
+    const usuario = await this.usuarioLogado(req);
+    await this.authService.trocarSenha(usuario, req.body || {});
+    this.responder(res, 200, { message: "Senha alterada com sucesso." });
+  }
+}
 
-module.exports = { login, register, me, updateMe, changePassword };
+module.exports = new AuthController(authService);
